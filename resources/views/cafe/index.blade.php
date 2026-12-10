@@ -69,7 +69,7 @@
                         <div>
                             <label class="block text-sm font-medium mb-1">Time Slot</label>
                             <select name="time_slot" class="w-full border rounded-lg p-2.5 bg-white" required>
-                                @foreach (['12:00-14:00', '14:00-16:00', '16:00-18:00', '18:00-20:00'] as $slot)
+                                @foreach (['09:00-11:00', '11:00-13:00', '13:00-15:00', '15:00-17:00', '17:00-19:00'] as $slot)
                                     <option value="{{ $slot }}" {{ old('time_slot') == $slot ? 'selected' : '' }}>
                                         {{ $slot }}
                                     </option>
