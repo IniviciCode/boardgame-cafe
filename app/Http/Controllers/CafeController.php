@@ -59,4 +59,17 @@ class CafeController extends Controller
 
         return redirect()->route('cafe.index')->with('success', 'Reservation created!');
     }
+
+    public function updateStatus(Request $request, Reservation $reservation)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:Pending,Confirmed,Cancelled',
+        ]);
+
+        $reservation->update([
+            'status' => $validated['status'],
+        ]);
+
+        return redirect()->route('cafe.index')->with('success', 'Reservation status updated!');
+    }
 }

@@ -4,13 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Board Game Cafe Booking</title>
+    <script>
+        if (localStorage.getItem('theme') === 'dark'){
+            document.documentElement.classList.add('dark');
+        }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen p-4 md:p-8">
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen p-4 md:p-8 transition-colors duration-200">
     <div class="max-w-6xl mx-auto space-y-8">
-        <header class="bg-white rounded-xl shadow p-6">
-            <h1 class="text-2xl md:text-3xl font-bold">Board Game Cafe Reservation & Ordering</h1>
-            <p class="text-slate-600 mt-1">Reserve a table, pick a board game, and add snacks.</p>
+        <header class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold">Board Game Cafe Reservation & Ordering</h1>
+                <p class="text-slate-600 dark:text-slate-400 mt-1">Reserve a table, pick a board game, and add snacks.</p>
+            </div>
+            <button type="button" id="themeToggle"
+                    class="self-start sm:self-auto px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+            </button>
         </header>
 
         @if (session('success'))
@@ -31,14 +47,14 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Booking Form -->
-            <section class="bg-white rounded-xl shadow p-6">
+            <section class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
                 <h2 class="text-xl font-semibold mb-4">Book a Table</h2>
                 <form action="{{ route('reservations.store') }}" method="POST" class="space-y-4">
                     @csrf
 
                     <div>
                         <label class="block text-sm font-medium mb-1">Table</label>
-                        <select name="table_id" class="w-full border rounded-lg p-2.5 bg-white" required>
+                        <select name="table_id" class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
                             <option value="">Select a table</option>
                             @foreach ($tables as $table)
                                 <option value="{{ $table->id }}" {{ old('table_id') == $table->id ? 'selected' : '' }}>
@@ -50,7 +66,7 @@
 
                     <div>
                         <label class="block text-sm font-medium mb-1">Board Game (Optional)</label>
-                        <select name="board_game_id" class="w-full border rounded-lg p-2.5 bg-white">
+                        <select name="board_game_id" class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100">
                             <option value="">No specific game yet</option>
                             @foreach ($games as $game)
                                 <option value="{{ $game->id }}" {{ old('board_game_id') == $game->id ? 'selected' : '' }}>
@@ -64,11 +80,11 @@
                         <div>
                             <label class="block text-sm font-medium mb-1">Date</label>
                             <input type="date" name="booking_date" value="{{ old('booking_date', date('Y-m-d')) }}"
-                                   class="w-full border rounded-lg p-2.5" required>
+                                   class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">Time Slot</label>
-                            <select name="time_slot" class="w-full border rounded-lg p-2.5 bg-white" required>
+                            <select name="time_slot" class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
                                 @foreach (['09:00-11:00', '11:00-13:00', '13:00-15:00', '15:00-17:00', '17:00-19:00'] as $slot)
                                     <option value="{{ $slot }}" {{ old('time_slot') == $slot ? 'selected' : '' }}>
                                         {{ $slot }}
@@ -82,7 +98,7 @@
                         <label class="block text-sm font-medium mb-1">Snacks / Drinks (Optional)</label>
                         <input type="text" name="snack_order" value="{{ old('snack_order') }}"
                                placeholder="e.g., 2x Iced Latte, Nachos"
-                               class="w-full border rounded-lg p-2.5">
+                               class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100">
                     </div>
 
                     <button type="submit"
@@ -93,18 +109,34 @@
             </section>
 
             <!-- Board Games Catalog -->
-            <section class="bg-white rounded-xl shadow p-6">
-                <h2 class="text-xl font-semibold mb-4">Available Board Games</h2>
-                <div class="space-y-3">
+            <section class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                    <h2 class="text-xl font-semibold">Available Board Games</h2>
+                    <input type="text" id="gameSearch" placeholder="Search games..."
+                           class="border dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm w-full sm:w-48 bg-white dark:bg-slate-800 dark:text-slate-100">
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-4" id="genreFilters">
+                    @foreach (['All', 'Strategy', 'Card', 'Party'] as $genre)
+                        <button type="button" data-genre="{{ $genre }}"
+                                class="genre-btn text-xs font-medium px-3 py-1.5 rounded-full border {{ $genre === 'All' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
+                            {{ $genre }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div id="gamesList" class="space-y-3">
                     @foreach ($games as $game)
-                        <div class="border rounded-lg p-3 flex items-center justify-between">
+                        <div class="game-card border dark:border-slate-800 rounded-lg p-3 flex items-center justify-between"
+                             data-title="{{ strtolower($game->title) }}"
+                             data-genre="{{ $game->genre }}">
                             <div>
                                 <p class="font-semibold">{{ $game->title }}</p>
-                                <p class="text-sm text-slate-600">
+                                <p class="text-sm text-slate-600 dark:text-slate-400">
                                     {{ $game->genre }} • {{ $game->min_players }}–{{ $game->max_players }} players
                                 </p>
                             </div>
-                            <span class="text-xs font-medium bg-slate-100 px-2.5 py-1 rounded-full">
+                            <span class="text-xs font-medium bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
                                 {{ $game->available_copies }} copies
                             </span>
                         </div>
@@ -114,35 +146,65 @@
         </div>
 
         <!-- Reservations List -->
-        <section class="bg-white rounded-xl shadow p-6">
+        <section class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
             <h2 class="text-xl font-semibold mb-4">Recent Reservations</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b text-sm text-slate-600">
+                        <tr class="border-b dark:border-slate-800 text-sm text-slate-600 dark:text-slate-400">
                             <th class="py-2 pr-4">Table</th>
                             <th class="py-2 pr-4">Game</th>
                             <th class="py-2 pr-4">Date & Slot</th>
                             <th class="py-2 pr-4">Snacks</th>
-                            <th class="py-2">Status</th>
+                            <th class="py-2 pr-4">Status</th>
+                            <th class="py-2">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y text-sm">
+                    <tbody class="divide-y dark:divide-slate-800 text-sm">
                         @forelse ($reservations as $res)
+                            @php
+                                $badgeClass = match($res->status) {
+                                    'Confirmed' => 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
+                                    'Cancelled' => 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-300',
+                                    default => 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+                                };
+                            @endphp
                             <tr>
                                 <td class="py-2.5 pr-4 font-medium">{{ $res->cafeTable->table_number ?? '-' }}</td>
                                 <td class="py-2.5 pr-4">{{ $res->boardGame->title ?? 'Any' }}</td>
                                 <td class="py-2.5 pr-4">{{ $res->booking_date }} ({{ $res->time_slot }})</td>
                                 <td class="py-2.5 pr-4">{{ $res->snack_order ?? '-' }}</td>
-                                <td class="py-2.5">
-                                    <span class="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full text-xs font-medium">
+                                <td class="py-2.5 pr-4">
+                                    <span class="{{ $badgeClass }} px-2.5 py-0.5 rounded-full text-xs font-medium">
                                         {{ $res->status }}
                                     </span>
+                                </td>
+                                <td class="py-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <form action="{{ route('reservations.updateStatus', $res) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="Confirmed">
+                                            <button type="submit"
+                                                    class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded">
+                                                Confirm
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('reservations.updateStatus', $res) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="Cancelled">
+                                            <button type="submit"
+                                                    class="text-xs bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded">
+                                                Cancel
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-4 text-slate-500">No reservations yet. Book a table above!</td>
+                                <td colspan="6" class="py-4 text-slate-500 dark:text-slate-400">No reservations yet. Book a table above!</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -150,5 +212,63 @@
             </div>
         </section>
     </div>
+
+    <script>
+        // Theme toggle with localStorage persistence
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        function syncThemeButton() {
+            const isDark = document.documentElement.classList.contains('dark');
+            themeIcon.textContent = isDark ? '☀️' : '🌙';
+            themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+        }
+
+        syncThemeButton();
+
+        themeToggle?.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            syncThemeButton();
+        });
+
+        // Live search & genre filter
+        const searchInput = document.getElementById('gameSearch');
+        const genreButtons = document.querySelectorAll('.genre-btn');
+        const gameCards = document.querySelectorAll('.game-card');
+        let activeGenre = 'All';
+
+        function filterGames() {
+            const query = (searchInput?.value || '').trim().toLowerCase();
+
+            gameCards.forEach(card => {
+                const title = card.dataset.title || '';
+                const genre = card.dataset.genre || '';
+                const matchesSearch = title.includes(query);
+                const matchesGenre = activeGenre === 'All' || genre === activeGenre;
+
+                card.classList.toggle('hidden', !(matchesSearch && matchesGenre));
+            });
+        }
+
+        searchInput?.addEventListener('input', filterGames);
+
+        genreButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeGenre = btn.dataset.genre;
+
+                genreButtons.forEach(b => {
+                    b.className = 'genre-btn text-xs font-medium px-3 py-1.5 rounded-full border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                });
+
+                btn.className = 'genre-btn text-xs font-medium px-3 py-1.5 rounded-full border bg-indigo-600 text-white border-indigo-600';
+
+                filterGames();
+            });
+        });
+    </script>
+
 </body>
 </html>
