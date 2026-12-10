@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BoardGame;
+use App\Models\CafeTable;
+use App\Models\Reservation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class CafeController extends Controller
+{
+    public function index()
+    {
+        $games = BoardGame::orderBy('title')->get();
+        $tables = CafeTable::orderBy('table_number')->get();
+        $reservations = Reservation::with(['user', 'cafeTable', 'boardGame'])
+            ->latest()
+            ->get();
+
+        return view('cafe.index', compact('games', 'tables', 'reservations'));
+    }
+
+    public function storeReservation(Request $request)
+    {
+        $validated = $request->validate([
+            'table_id' => 'required|exists:cafe_tables,id',
+            'board_game_id' => 'nullable|exists:board_games,id',
+            'booking_date' => 'required|date',
+            'time_slot' => 'required|string|max:50',
+            'snack_order' => 'nullable|string|max:255',
+        ]);
+
+        // Prevent double-booking the exact same table, date, and time slot
+        $conflict = Reservation::where('table_id', $validated['table_id'])
+            ->where('booking_date', $validated['booking_date'])
+            ->where('time_slot', $validated['time_slot'])
+            ->where('status', '!=', 'Cancelled')
+            ->exists();
+
+        if ($conflict) {
+            return back()
+                ->withInput()
+                ->withErrors(['time_slot' => 'That table is already booked for that date and time slot.']);
+        }
+
+        // Use the seeded test player for now until login UI is wired up
+        $userId = Auth::id() ?? 1;
+
+        Reservation::create([
+            'user_id' => $userId,
+            'table_id' => $validated['table_id'],
+            'board_game_id' => $validated['board_game_id'] ?: null,
+            'booking_date' => $validated['booking_date'],
+            'time_slot' => $validated['time_slot'],
+            'snack_order' => $validated['snack_order'] ?? null,
+            'status' => 'Pending',
+        ]);
+
+        return redirect()->route('cafe.index')->with('success', 'Reservation created!');
+    }
+}
