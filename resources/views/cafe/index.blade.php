@@ -8,6 +8,9 @@
         if (localStorage.getItem('theme') === 'dark'){
             document.documentElement.classList.add('dark');
         }
+        if (localStorage.getItem('cafeRole') === 'staff') {
+            document.documentElement.classList.add('role-staff');
+        }
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -23,10 +26,16 @@
                 <h1 class="text-2xl md:text-3xl font-bold">Board Game Cafe Reservation & Ordering</h1>
                 <p class="text-slate-600 dark:text-slate-400 mt-1">Reserve a table, pick a board game, and add snacks.</p>
             </div>
-            <button type="button" id="themeToggle"
-                    class="self-start sm:self-auto px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-                <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="roleToggle"
+                        class="px-4 py-2 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-200 text-sm font-medium hover:bg-indigo-100 dark:hover:bg-indigo-900 transition">
+                    <span id="roleLabel">Mode: Customer</span>
+                </button>
+                <button type="button" id="themeToggle"
+                        class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+                </button>
+            </div>
         </header>
 
         <!-- Third-Party Weather API Banner -->
@@ -86,6 +95,21 @@
                 <h2 class="text-xl font-semibold mb-4">Book a Table</h2>
                 <form action="{{ route('reservations.store') }}" method="POST" class="space-y-4">
                     @csrf
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Your Name</label>
+                            <input type="text" name="customer_name" value="{{ old('customer_name') }}"
+                                   placeholder="e.g., Alex Tan"
+                                   class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Phone Number</label>
+                            <input type="tel" name="customer_phone" value="{{ old('customer_phone') }}"
+                                   placeholder="e.g., +95 9 123 456 789"
+                                   class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                        </div>
+                    </div>
 
                     <div>
                         <label class="block text-sm font-medium mb-1">Table</label>
@@ -180,13 +204,19 @@
             </section>
         </div>
 
-        <!-- Reservations List -->
-        <section class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
-            <h2 class="text-xl font-semibold mb-4">Recent Reservations</h2>
+        <!-- Staff Reservations Panel -->
+        <section id="staffSection" class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold">Staff — Reservations & Customer Contact</h2>
+                <span class="text-xs font-medium bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-1 rounded-full">
+                    Staff View
+                </span>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b dark:border-slate-800 text-sm text-slate-600 dark:text-slate-400">
+                            <th class="py-2 pr-4">Customer</th>
                             <th class="py-2 pr-4">Table</th>
                             <th class="py-2 pr-4">Game</th>
                             <th class="py-2 pr-4">Date & Slot</th>
@@ -205,6 +235,10 @@
                                 };
                             @endphp
                             <tr>
+                                <td class="py-2.5 pr-4">
+                                    <div class="font-medium">{{ $res->customer_name }}</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ $res->customer_phone }}</div>
+                                </td>
                                 <td class="py-2.5 pr-4 font-medium">{{ $res->cafeTable->table_number ?? '-' }}</td>
                                 <td class="py-2.5 pr-4">{{ $res->boardGame->title ?? 'Any' }}</td>
                                 <td class="py-2.5 pr-4">{{ $res->booking_date }} ({{ $res->time_slot }})</td>
@@ -239,7 +273,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-4 text-slate-500 dark:text-slate-400">No reservations yet. Book a table above!</td>
+                                <td colspan="7" class="py-4 text-slate-500 dark:text-slate-400">No reservations yet.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -249,6 +283,25 @@
     </div>
 
     <script>
+        // Customer / Staff view toggle with localStorage persistence
+        const roleToggle = document.getElementById('roleToggle');
+        const roleLabel = document.getElementById('roleLabel');
+        const staffSection = document.getElementById('staffSection');
+        let isStaffView = localStorage.getItem('cafeRole') === 'staff';
+
+        function applyRoleState() {
+            staffSection?.classList.toggle('hidden', !isStaffView);
+            roleLabel.textContent = isStaffView ? 'Mode: Staff' : 'Mode: Customer';
+            localStorage.setItem('cafeRole', isStaffView ? 'staff' : 'customer');
+        }
+
+        applyRoleState();
+
+        roleToggle?.addEventListener('click', () => {
+            isStaffView = !isStaffView;
+            applyRoleState();
+        });
+
         // Theme toggle with localStorage persistence
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');

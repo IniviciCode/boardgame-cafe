@@ -68,6 +68,8 @@ class CafeController extends Controller
     public function storeReservation(Request $request)
     {
         $validated = $request->validate([
+            'customer_name' => 'required|string|max:120',
+            'customer_phone' => 'required|string|max:30',
             'table_id' => 'required|exists:cafe_tables,id',
             'board_game_id' => 'nullable|exists:board_games,id',
             'booking_date' => 'required|date',
@@ -92,9 +94,11 @@ class CafeController extends Controller
         $userId = Auth::id() ?? 1;
 
         Reservation::create([
-            'user_id' => $userId,
+            'user_id' => Auth::id() ?? 1,
+            'customer_name' => $validated['customer_name'],
+            'customer_phone' => $validated['customer_phone'],
             'table_id' => $validated['table_id'],
-            'board_game_id' => $validated['board_game_id'] ?: null,
+            'board_game_id' => $validated['board_game_id'] ?? null,
             'booking_date' => $validated['booking_date'],
             'time_slot' => $validated['time_slot'],
             'snack_order' => $validated['snack_order'] ?? null,

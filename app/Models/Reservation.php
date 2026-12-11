@@ -9,6 +9,8 @@ class Reservation extends Model
 {
     protected $fillable = [
         'user_id',
+        'customer_name',
+        'customer_phone',
         'table_id',
         'board_game_id',
         'booking_date',
