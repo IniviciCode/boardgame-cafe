@@ -13,7 +13,8 @@ class CafeController extends Controller
 {
     public function index()
     {
-        $games = BoardGame::orderBy('title')->get();
+        $allGames = BoardGame::orderBy('title')->get();
+        $games = $allGames->where('status', 'Available')->where('available_copies', '>', 0);
         $tables = CafeTable::orderBy('table_number')->get();
         $reservations = Reservation::with(['user', 'cafeTable', 'boardGame'])
             ->latest()
@@ -21,7 +22,7 @@ class CafeController extends Controller
 
         $weather = $this->getCafeWeather();
 
-        return view('cafe.index', compact('games', 'tables', 'reservations', 'weather'));
+        return view('cafe.index', compact('games', 'allGames', 'tables', 'reservations', 'weather'));
     }
 
     private function getCafeWeather(): array
@@ -132,5 +133,44 @@ class CafeController extends Controller
         ]);
 
         return redirect()->route('cafe.index')->with('success', "Table {$cafeTable->table_number} status updated!");
+    }
+
+    public function storeGame(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:120',
+            'genre' => 'required|string|max:50',
+            'min_players' => 'required|integer|min:1|max:20',
+            'max_players' => 'required|integer|gte:min_players|max:30',
+            'available_copies' => 'required|integer|min:0|max:50',
+        ]);
+
+        BoardGame::create([
+            'title' => $validated['title'],
+            'genre' => $validated['genre'],
+            'min_players' => $validated['min_players'],
+            'max_players' => $validated['max_players'],
+            'available_copies' => $validated['available_copies'],
+            'status' => $validated['available_copies'] > 0 ? 'Available' : 'Retired',
+        ]);
+
+        return redirect()->route('cafe.index')->with('success', "Added board game: {$validated['title']}!");
+    }
+
+    public function updateGame(Request $request, BoardGame $boardGame)
+    {
+        $validated = $request->validate([
+            'available_copies' => 'required|integer|min:0|max:50',
+            'status' => 'required|in:Available,Lost,Given Away,Retired',
+        ]);
+
+        $copies = $validated['status'] === 'Available' ? $validated['available_copies'] : 0;
+
+        $boardGame->update([
+            'available_copies' => $copies,
+            'status' => $validated['status'],
+        ]);
+
+        return redirect()->route('cafe.index')->with('success', "Updated {$boardGame->title}!");
     }
 }

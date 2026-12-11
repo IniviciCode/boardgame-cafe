@@ -325,6 +325,98 @@
                     @endforeach
                 </div>
             </div>
+
+            <!-- Staff Board Game Catalogue Management -->
+            <div class="mt-8 pt-6 border-t dark:border-slate-800">
+                <h3 class="text-lg font-semibold mb-3">Board Game Catalogue Management</h3>
+
+                <!-- Add New Game Form -->
+                <form action="{{ route('games.store') }}" method="POST"
+                      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-5 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-lg border dark:border-slate-800">
+                    @csrf
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-medium mb-1">Game Title</label>
+                        <input type="text" name="title" placeholder="e.g., Ticket to Ride"
+                               class="w-full text-sm border dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Genre</label>
+                        <select name="genre"
+                                class="w-full text-sm border dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                            @foreach (['Strategy', 'Card', 'Party'] as $g)
+                                <option value="{{ $g }}">{{ $g }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Min / Max Players</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" name="min_players" value="2" min="1" max="20"
+                                   class="w-full text-sm border dark:border-slate-700 rounded-lg px-2 py-2 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                            <span class="text-xs">-</span>
+                            <input type="number" name="max_players" value="4" min="1" max="30"
+                                   class="w-full text-sm border dark:border-slate-700 rounded-lg px-2 py-2 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Copies</label>
+                        <input type="number" name="available_copies" value="1" min="0" max="50"
+                               class="w-full text-sm border dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 dark:text-slate-100" required>
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit"
+                                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 px-3 rounded-lg transition">
+                            + Add Game
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Existing Games Inventory List -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    @foreach ($allGames as $game)
+                        @php
+                            $gBadge = match($game->status) {
+                                'Available' => 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
+                                'Lost' => 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-300',
+                                'Given Away' => 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+                                default => 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300',
+                            };
+                        @endphp
+                        <div class="border dark:border-slate-800 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <div class="font-semibold text-sm flex items-center gap-2">
+                                    <span>{{ $game->title }}</span>
+                                    <span class="{{ $gBadge }} px-2 py-0.5 rounded-full text-[11px] font-medium">
+                                        {{ $game->status }}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    {{ $game->genre }} • {{ $game->min_players }}–{{ $game->max_players }} players
+                                </div>
+                            </div>
+                            <form action="{{ route('games.update', $game) }}" method="POST" class="flex items-center gap-2">
+                                @csrf
+                                @method('PATCH')
+                                <input type="number" name="available_copies" value="{{ $game->available_copies }}" min="0" max="50"
+                                       title="Copies"
+                                       class="w-16 text-xs border dark:border-slate-700 rounded px-2 py-1 bg-white dark:bg-slate-800 dark:text-slate-100">
+                                <select name="status"
+                                        class="text-xs border dark:border-slate-700 rounded px-2 py-1 bg-white dark:bg-slate-800 dark:text-slate-100">
+                                    @foreach (['Available', 'Lost', 'Given Away', 'Retired'] as $gStatus)
+                                        <option value="{{ $gStatus }}" {{ $game->status === $gStatus ? 'selected' : '' }}>
+                                            {{ $gStatus }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <button type="submit"
+                                        class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded">
+                                    Save
+                                </button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
         </section>
     </div>
 

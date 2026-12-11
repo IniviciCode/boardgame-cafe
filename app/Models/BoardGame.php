@@ -12,5 +12,6 @@ class BoardGame extends Model
         'min_players',
         'max_players',
         'available_copies',
+        'status',
     ];
 }
