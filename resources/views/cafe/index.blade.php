@@ -29,6 +29,27 @@
             </button>
         </header>
 
+        <!-- Third-Party Weather API Banner -->
+        <section class="bg-sky-50 dark:bg-slate-900 border border-sky-200 dark:border-slate-800 rounded-xl shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🌤️</span>
+                <div>
+                    <p class="text-sm font-semibold text-sky-950 dark:text-sky-300">
+                        Live Cafe Weather:
+                        @if ($weather['available'])
+                            {{ $weather['temp'] }}°C ({{ $weather['rain'] }} mm rain)
+                        @else
+                            Offline / Unavailable
+                        @endif
+                    </p>
+                    <p class="text-xs text-sky-800 dark:text-slate-400">
+                        {{ $weather['advice'] }}
+                    </p>
+                </div>
+            </div>
+            <span class="text-xs text-sky-700 dark:text-slate-500">Powered by Open-Meteo API</span>
+        </section>
+
         @if (session('success'))
             <div class="bg-emerald-100 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-lg">
                 {{ session('success') }}

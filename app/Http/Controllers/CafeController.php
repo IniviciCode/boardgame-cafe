@@ -7,6 +7,7 @@ use App\Models\CafeTable;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 
 class CafeController extends Controller
 {
@@ -18,7 +19,50 @@ class CafeController extends Controller
             ->latest()
             ->get();
 
-        return view('cafe.index', compact('games', 'tables', 'reservations'));
+        $weather = $this->getCafeWeather();
+
+        return view('cafe.index', compact('games', 'tables', 'reservations', 'weather'));
+    }
+
+    private function getCafeWeather(): array
+    {
+        try {
+            $response = Http::timeout(4)->get('https://api.open-meteo.com/v1/forecast', [
+                'latitude' => 16.8409,
+                'longitude' => 96.1735,
+                'current' => 'temperature_2m,precipitation,weather_code',
+            ]);
+
+            if ($response->successful()) {
+                $current = $response->json('current');
+                $temp = $current['temperature_2m'] ?? null;
+                $rain = $current['precipitation'] ?? 0;
+
+                if ($rain > 0) {
+                    $advice = 'Rainy outside — Indoor tables (T1, T2) recommended.';
+                } elseif ($temp !== null && $temp > 33) {
+                    $advice = 'Very warm outside — Air-conditioned Indoor tables (T1, T2) recommended.';
+                } else {
+                    $advice = 'Great weather — Patio table (P1) or Indoor tables are both ideal!';
+                }
+
+                return [
+                    'available' => true,
+                    'temp' => $temp,
+                    'rain' => $rain,
+                    'advice' => $advice,
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Fall through to fallback array if offline or API times out
+        }
+
+        return [
+            'available' => false,
+            'temp' => null,
+            'rain' => null,
+            'advice' => 'Live weather unavailable — choose Indoor (T1, T2) or Patio (P1) as preferred.',
+        ];
     }
 
     public function storeReservation(Request $request)
