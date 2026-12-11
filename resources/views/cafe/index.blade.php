@@ -50,6 +50,20 @@
             <span class="text-xs text-sky-700 dark:text-slate-500">Powered by Open-Meteo API</span>
         </section>
 
+        <!-- Mobile / Hardware Geolocation API Card -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <p class="text-sm font-semibold">📍 Distance to Board Game Cafe</p>
+                <p id="locationStatus" class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    Tap the button to check how far you are from the cafe.
+                </p>
+            </div>
+            <button type="button" id="checkLocationBtn"
+                    class="self-start sm:self-auto px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                Check Distance
+            </button>
+        </section>
+
         @if (session('success'))
             <div class="bg-emerald-100 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-lg">
                 {{ session('success') }}
@@ -288,6 +302,68 @@
 
                 filterGames();
             });
+        });
+
+        // Mobile / Hardware API: Geolocation + Haversine distance (km)
+        const checkLocationBtn = document.getElementById('checkLocationBtn');
+        const locationStatus = document.getElementById('locationStatus');
+
+        const CAFE_LAT = 16.8409;
+        const CAFE_LNG = 96.1735;
+
+        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+            const toRad = deg => (deg * Math.PI) / 180;
+            const earthRadiusKm = 6371;
+
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) *
+                    Math.cos(toRad(lat2)) *
+                    Math.sin(dLon / 2) *
+                    Math.sin(dLon / 2);
+
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return earthRadiusKm * c;
+        }
+
+        checkLocationBtn?.addEventListener('click', () => {
+            if (!('geolocation' in navigator)) {
+                locationStatus.textContent = 'Geolocation is not supported by this browser.';
+                return;
+            }
+
+            locationStatus.textContent = 'Requesting location permission...';
+            checkLocationBtn.disabled = true;
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const userLat = position.coords.latitude;
+                    const userLng = position.coords.longitude;
+                    const distanceKm = calculateDistanceKm(userLat, userLng, CAFE_LAT, CAFE_LNG);
+
+                    locationStatus.textContent =
+                        `You are approx. ${distanceKm.toFixed(2)} km away from the cafe (${userLat.toFixed(4)}, ${userLng.toFixed(4)}).`;
+                    checkLocationBtn.disabled = false;
+                },
+                (error) => {
+                    if (error.code === error.PERMISSION_DENIED) {
+                        locationStatus.textContent = 'Location permission was denied. Allow location access to calculate distance.';
+                    } else if (error.code === error.TIMEOUT) {
+                        locationStatus.textContent = 'Location request timed out. Please try again.';
+                    } else {
+                        locationStatus.textContent = 'Unable to retrieve your current location.';
+                    }
+                    checkLocationBtn.disabled = false;
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 8000,
+                    maximumAge: 0,
+                }
+            );
         });
     </script>
 
