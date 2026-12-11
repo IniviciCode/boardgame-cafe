@@ -10,5 +10,6 @@ class CafeTable extends Model
         'table_number',
         'capacity',
         'zone',
+        'status',
     ];
 }

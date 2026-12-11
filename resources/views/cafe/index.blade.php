@@ -116,8 +116,13 @@
                         <select name="table_id" class="w-full border dark:border-slate-700 rounded-lg p-2.5 bg-white dark:bg-slate-800 dark:text-slate-100" required>
                             <option value="">Select a table</option>
                             @foreach ($tables as $table)
-                                <option value="{{ $table->id }}" {{ old('table_id') == $table->id ? 'selected' : '' }}>
+                                <option value="{{ $table->id }}"
+                                    {{ old('table_id') == $table->id ? 'selected' : '' }}
+                                    {{ $table->status !== 'Available' ? 'disabled' : '' }}>
                                     {{ $table->table_number }} ({{ $table->capacity }} seats - {{ $table->zone }})
+                                    @if ($table->status !== 'Available')
+                                        — {{ $table->status }}
+                                    @endif
                                 </option>
                             @endforeach
                         </select>
@@ -204,7 +209,7 @@
             </section>
         </div>
 
-        <!-- Staff Reservations Panel -->
+        <!-- Staff Panel -->
         <section id="staffSection" class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-xl shadow p-6">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-xl font-semibold">Staff — Reservations & Customer Contact</h2>
@@ -278,6 +283,47 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Staff Table & Zone Status Controls -->
+            <div class="mt-8 pt-6 border-t dark:border-slate-800">
+                <h3 class="text-lg font-semibold mb-3">Tables, Patio, VIP Rooms, Lounge & Zones</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach ($tables as $table)
+                        @php
+                            $tBadge = match($table->status) {
+                                'Available' => 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
+                                'Occupied' => 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+                                default => 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-300',
+                            };
+                        @endphp
+                        <div class="border dark:border-slate-800 rounded-lg p-3 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-semibold text-sm">
+                                    {{ $table->table_number }} • <span class="text-indigo-600 dark:text-indigo-400">{{ $table->zone }}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ $table->capacity }} seats
+                                </div>
+                                <span class="inline-block mt-1 {{ $tBadge }} px-2 py-0.5 rounded-full text-[11px] font-medium">
+                                    {{ $table->status }}
+                                </span>
+                            </div>
+                            <form action="{{ route('tables.updateStatus', $table) }}" method="POST" class="flex flex-col gap-1">
+                                @csrf
+                                @method('PATCH')
+                                <select name="status" onchange="this.form.submit()"
+                                        class="text-xs border dark:border-slate-700 rounded px-2 py-1 bg-white dark:bg-slate-800 dark:text-slate-100">
+                                    @foreach (['Available', 'Occupied', 'Maintenance'] as $st)
+                                        <option value="{{ $st }}" {{ $table->status === $st ? 'selected' : '' }}>
+                                            {{ $st }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </section>
     </div>

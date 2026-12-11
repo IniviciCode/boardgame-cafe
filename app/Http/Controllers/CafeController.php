@@ -94,7 +94,7 @@ class CafeController extends Controller
         $userId = Auth::id() ?? 1;
 
         Reservation::create([
-            'user_id' => Auth::id() ?? 1,
+            'user_id' => $userId,
             'customer_name' => $validated['customer_name'],
             'customer_phone' => $validated['customer_phone'],
             'table_id' => $validated['table_id'],
@@ -119,5 +119,18 @@ class CafeController extends Controller
         ]);
 
         return redirect()->route('cafe.index')->with('success', 'Reservation status updated!');
+    }
+
+    public function updateTableStatus(Request $request, CafeTable $cafeTable)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:Available,Occupied,Maintenance',
+        ]);
+
+        $cafeTable->update([
+            'status' => $validated['status'],
+        ]);
+
+        return redirect()->route('cafe.index')->with('success', "Table {$cafeTable->table_number} status updated!");
     }
 }
