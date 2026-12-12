@@ -217,6 +217,19 @@
                     Staff View
                 </span>
             </div>
+            <!-- Reservation Filter & Search Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div class="flex flex-wrap gap-2" id="reservationStatusFilters">
+                    @foreach (['All', 'Pending', 'Confirmed', 'Cancelled'] as $st)
+                        <button type="button" data-status="{{ $st }}"
+                                class="res-filter-btn text-xs font-medium px-3 py-1.5 rounded-full border {{ $st === 'All' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
+                            {{ $st }}
+                        </button>
+                    @endforeach
+                </div>
+                <input type="text" id="reservationSearch" placeholder="Search name or phone..."
+                       class="border dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm w-full sm:w-60 bg-white dark:bg-slate-800 dark:text-slate-100">
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -239,7 +252,9 @@
                                     default => 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
                                 };
                             @endphp
-                            <tr>
+                            <tr class="reservation-row"
+                                data-status="{{ $res->status }}"
+                                data-search="{{ strtolower(($res->customer_name ?? '') . ' ' . ($res->customer_phone ?? '') . ' ' . ($res->cafeTable->table_number ?? '') . ' ' . ($res->boardGame->title ?? '')) }}">
                                 <td class="py-2.5 pr-4">
                                     <div class="font-medium">{{ $res->customer_name }}</div>
                                     <div class="text-xs text-slate-500 dark:text-slate-400">{{ $res->customer_phone }}</div>
@@ -492,6 +507,41 @@
                 btn.className = 'genre-btn text-xs font-medium px-3 py-1.5 rounded-full border bg-indigo-600 text-white border-indigo-600';
 
                 filterGames();
+            });
+        });
+
+        // Staff reservation status filter & search
+        const resSearchInput = document.getElementById('reservationSearch');
+        const resFilterButtons = document.querySelectorAll('.res-filter-btn');
+        const resRows = document.querySelectorAll('.reservation-row');
+        let activeResStatus = 'All';
+
+        function filterReservations() {
+            const query = (resSearchInput?.value || '').trim().toLowerCase();
+
+            resRows.forEach(row => {
+                const status = row.dataset.status || '';
+                const searchText = row.dataset.search || '';
+                const matchesStatus = activeResStatus === 'All' || status === activeResStatus;
+                const matchesQuery = !query || searchText.includes(query);
+
+                row.classList.toggle('hidden', !(matchesStatus && matchesQuery));
+            });
+        }
+
+        resSearchInput?.addEventListener('input', filterReservations);
+
+        resFilterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeResStatus = btn.dataset.status;
+
+                resFilterButtons.forEach(b => {
+                    b.className = 'res-filter-btn text-xs font-medium px-3 py-1.5 rounded-full border bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                });
+
+                btn.className = 'res-filter-btn text-xs font-medium px-3 py-1.5 rounded-full border bg-indigo-600 text-white border-indigo-600';
+
+                filterReservations();
             });
         });
 
